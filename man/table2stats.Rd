@@ -66,7 +66,7 @@ table2stats(
 A data.frame object with the extracted statistical standard results, recalculated p-values and a rudimentary, optional consistency check for reported p-values (if 'checkP=TRUE').
 }
 \description{
-Extracts tabulated statistical results from documents in XML, HTML, HML, DOCX, or PDF format. The tabled content is collapsed into a text string with 'table2text()', which is then processed with 'standardStats()' from the 'JATSdecoder' package. It detects most standard statistics (t, Z, chi^2, F, r, d, beta, SE, r, d, eta^2, omega^2, OR, RR, p-values), decodes encoded p-values to text and recalculates and checks p-values if possible.
+Extracts tabulated statistical results from documents in XML, HTML, HML, DOCX, or PDF format. The tabled content is collapsed into a text string with table2text(), which is then processed with standardStats() from the 'JATSdecoder' package. It detects most standard statistics (t, Z, chi^2, F, r, d, beta, SE, r, d, eta^2, omega^2, OR, RR, p-values), decodes encoded p-values to text and recalculates and checks p-values if possible.
 }
 \examples{
 ## - Download example DOCX file
@@ -92,7 +92,7 @@ download.file(p,paste0(tempdir(),"/","tableExamples.pdf"))
 # standard coded as well as not coded p-values with the recalculated p-values.
 table2stats(paste0(tempdir(),"/","tableExamples.pdf"), checkP=TRUE, estimateZ=TRUE, 
 standardPcoding=TRUE, noSign2p=FALSE)
-# Note: Due to the messy table extraction with 'tabulapdf::extract_tables()', the  
+# Note: Due to the messy table extraction with tabulapdf::extract_tables(), the  
 # extraction of the statistical results is less precise here.
 }
 }

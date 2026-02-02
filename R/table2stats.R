@@ -1,6 +1,6 @@
 #' table2stats
 #' 
-#' Extracts tabulated statistical results from documents in XML, HTML, HML, DOCX, or PDF format. The tabled content is collapsed into a text string with 'table2text()', which is then processed with 'standardStats()' from the 'JATSdecoder' package. It detects most standard statistics (t, Z, chi^2, F, r, d, beta, SE, r, d, eta^2, omega^2, OR, RR, p-values), decodes encoded p-values to text and recalculates and checks p-values if possible.
+#' Extracts tabulated statistical results from documents in XML, HTML, HML, DOCX, or PDF format. The tabled content is collapsed into a text string with table2text(), which is then processed with standardStats() from the 'JATSdecoder' package. It detects most standard statistics (t, Z, chi^2, F, r, d, beta, SE, r, d, eta^2, omega^2, OR, RR, p-values), decodes encoded p-values to text and recalculates and checks p-values if possible.
 #' @param x Input. Either a file path to an XML, HTML, HML, DOCX, or PDF file; or a matrix object; or a vector of plain HTML-coded tables.
 #' @param standardPcoding Logical. If TRUE, and no other detection of coding is detected, then standard coding of p-values is assumed to be * for p<.05, ** for p<.01, and *** for p<.001.
 #' @param noSign2p Logical. If TRUE, imputes 'p>maximum of coded p-values' to cells that are not coded to be significant.
@@ -46,7 +46,7 @@
 #' # standard coded as well as not coded p-values with the recalculated p-values.
 #' table2stats(paste0(tempdir(),"/","tableExamples.pdf"), checkP=TRUE, estimateZ=TRUE, 
 #' standardPcoding=TRUE, noSign2p=FALSE)
-#' # Note: Due to the messy table extraction with 'tabulapdf::extract_tables()', the  
+#' # Note: Due to the messy table extraction with tabulapdf::extract_tables(), the  
 #' # extraction of the statistical results is less precise here.
 #' }
 #' @importFrom tabulapdf extract_tables
@@ -86,6 +86,7 @@ table2stats<-function(x,
   ### convert tables to text
   text<-uniqueWarnings(table2text(x, decodeP=TRUE,noSign2p=noSign2p,na.rm=TRUE,
                               unifyMatrix=TRUE,correctComma=correctComma,
+                              unifyStats=TRUE,
                               expandAbbreviations=expandAbbreviations,
                               superscript2bracket=superscript2bracket,bracketHandling=TRUE,
                               standardPcoding=standardPcoding,rotate=rotate,
@@ -108,9 +109,6 @@ table2stats<-function(x,
   raw<-unname(unlist(text))
   raw<-grep("[<=>] *[-\\.0-9][\\.0-9]*",raw,value=TRUE)
   
-  # unlist and unify stats
-  text<-unname(unlist(lapply(text,unifyStats)))
-  
   # convert ns to p>.05
   if(standardPcoding==TRUE) text<-gsub("([0-9])*[,:;\\^] *[Nn]\\.*[Ss]\\.*$","\\1;; p>.05",text)
   if(standardPcoding==TRUE) text<-gsub("([0-9])*[,:;\\^] *[Nn]\\.*[Ss]\\.*([,:; ])","\\1;; p>.05\\2",text)
@@ -125,20 +123,13 @@ table2stats<-function(x,
   text<-gsub(" \\(([A-z][^\\)]*)\\)([^<=>])"," \\1\\2",text)
   text<-gsub(" \\[([A-z][^]]*)\\]([^<=>])"," \\1\\2",text)
   
-  # handle df1 and df2 in ANOVAs
-  if(isTRUE(dfHandling))
-    text<-unname(unlist(lapply(text,anovaHandler)))
-  
   ###########################
   text<-JATSdecoder::letter.convert(text,greek2text=TRUE)
   
   # replace codedP-p-codedP -> p-codedP
-  # if has not p-codedP-p-codedP
-  if(length(grep(" p[<=>][<=>]*[\\.0][\\.0-9]*;; p[<=>][<=>]*[\\.0][\\.0-9]*,[ A-z]* p[<=>][<=>]*[\\.0][\\.0-9]*;; p[<=>][<=>]*[\\.0][\\.0-9]*",text))==0){
-    text<-gsub(";; p[<=>][<=>]*[\\.0][\\.0-9]*(,[ A-z]* [pP][<=>][<=>]*[\\.0][\\.0-9]*;; p[<=>][<=>]*[\\.0][\\.0-9]*)","\\1\\2",text)
-    text<-gsub(";; p[<=>][<=>]*[\\.0][\\.0-9]*(,[ A-z]* [pP]\\(.*\\)[<=>][<=>]*[\\.0][\\.0-9]*;; p[<=>][<=>]*[\\.0][\\.0-9]*)","\\1\\2",text)
-  }
-  
+  text<-gsub(";; p[<=>][<=>]*[\\.0][\\.0-9]*(,[ A-z]* [pP][<=>][<=>]*[\\.0][\\.0-9]*;; p[<=>][<=>]*[\\.0][\\.0-9]*)","\\1",text)
+  text<-gsub(";; p[<=>][<=>]*[\\.0][\\.0-9]*(,[ A-z]* [pP]\\(.*\\)[<=>][<=>]*[\\.0][\\.0-9]*;; p[<=>][<=>]*[\\.0][\\.0-9]*)","\\1",text)
+
   ### splitting of lines
   # before ", ... b=" in model tables with "b=" more than once
   if(length(grep("[Cc]onstant|[Ii]ntercept| [Mm]odel[^a-z]|[ -]R\\^*2|^R\\^*2|AIC|BIC|nformation [Cc]riter",text))>0 & 
@@ -165,7 +156,9 @@ table2stats<-function(x,
                        T2t=T2t,
                        rm.na.col=rm.na.col)
   
-  # remove lines with only beta, or d values
+  # add raw input
+  
+  # remove lines with only beta, or d or t values
   if(length(stats)>0){
     if(sum(!is.na(stats$beta))>0){
       beta<-!is.na(stats$beta)
@@ -178,6 +171,14 @@ table2stats<-function(x,
     if(sum(!is.na(stats$d))>0){
       d<-!is.na(stats$d)
       keep<-rowSums(!is.na(stats))>2|!d
+      stats<-stats[keep,]
+      if(nrow(stats)==0) stats<-NULL
+    }
+  }
+  if(length(stats)>0){
+    if(sum(!is.na(stats$t))>0){
+      tval<-!is.na(stats$t)
+      keep<-rowSums(!is.na(stats))>2|!tval
       stats<-stats[keep,]
       if(nrow(stats)==0) stats<-NULL
     }
@@ -198,7 +199,7 @@ table2stats<-function(x,
   }
 
   # apply fun to extract statistics
-  if(isTRUE(collapse)) out<-uniqueWarnings(fun(text))
+  if(isTRUE(collapse)) out<-uniqueWarnings(fun(unlist(text)))
   if(!isTRUE(collapse)) out<-uniqueWarnings(lapply(text,fun))
   # output
   return(out)

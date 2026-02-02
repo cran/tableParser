@@ -3,7 +3,7 @@
 #' Extracts tables from HTML, HML, XML, DOCX, PDF files, or plain HTML code to a list of character matrices.
 #' @param x A file path to a DOCX, PDF, or HTML encoded file, or text with HTML code.
 #' @param unifyMatrix Logical. If TRUE, matrix cells are unified for better post-processing (see '?unifyMatrixContent').
-#' @param letter.convert Logical. If TRUE, html and hexadecimal encoded letters will be unified and converted to Unicode with 'html2unicode()' and 'JATSdecoder::letter.convert()'.
+#' @param letter.convert Logical. If TRUE, html and hexadecimal encoded letters will be unified and converted to Unicode with html2unicode() and JATSdecoder::letter.convert().
 #' @param greek2text Logical. If TRUE and 'letter.convert=TRUE', converts and unifies various Greek letters to a text-based form (e.g.: 'alpha', 'beta'). 
 #' @param replicate Logical. If TRUE, the content of cells with row/col span > 1 is replicated in all connected cells; if FALSE, the value will only be placed in the first of the connected cells.
 #' @param repNums Logical. If TRUE, cells with numbers that have row/col span > 1 are replicated in every connected cell.
@@ -255,8 +255,9 @@ table2matrix<-function(x,unifyMatrix=FALSE,
       if(length(out)==length(legendText) & isFile)
         for(i in 1:length(out))
           attributes(out[[i]])$class <- tableClass(out[[i]],legend=legendText[i])
-    }
     
+    }
+  
     # remove empty lists
     if(length(out)>0){
       out<-out[which(unlist(lapply(out,length))!=0)]

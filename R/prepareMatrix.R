@@ -2,8 +2,9 @@
 #' 
 #' Prepares character matrix content for parsing. Removes empty rows and columns, extends content from plausible grouping cells to sparse cells, collapses multiple header rows, and splits multiple model tables to a list of single model tables.
 #' @param x character matrix
-#' @param split logical. If TRUE, multi-model matrices are split into a list of single-model matrices.
-#' @param forceClass character. Set matrix-specific handling to one of c("tabled result", "correlation", "matrix, "text").
+#' @param split Logical. If TRUE, multi-model matrices are split into a list of single-model matrices.
+#' @param forceClass Character. Set matrix-specific handling to one of c("tabled result", "correlation", "matrix, "text").
+#' @param legend Character. Optional, text from table caption and/or footnote for table class specific processing.
 #' @param na.rm Logical. If TRUE, NA cells are set to empty cells.
 #' @returns A character matrix
 #' @examples
@@ -17,7 +18,7 @@
 #' prepareMatrix(x)
 #' @export
 
-prepareMatrix<-function(x,split=FALSE,forceClass=NULL,na.rm=TRUE){
+prepareMatrix<-function(x,split=FALSE,forceClass=NULL,na.rm=TRUE,legend=NULL){
   # check forceClass
   if(!is.null(forceClass))
     if(sum(is.element(c("tabled result","correlation","matrix","text"),forceClass))!=1)
@@ -65,7 +66,7 @@ prepareMatrix<-function(x,split=FALSE,forceClass=NULL,na.rm=TRUE){
   if(nrow(x)==1|ncol(x)==1) return(x)
 
   # Classify table  
-  if(is.null(forceClass))  class<-tableClass(x)
+  if(is.null(forceClass))  class<-tableClass(x,legend=legend)
   if(!is.null(forceClass)) class<-forceClass
   
   # no further processing in text matrices and vectors
@@ -118,7 +119,7 @@ prepareMatrix<-function(x,split=FALSE,forceClass=NULL,na.rm=TRUE){
   }
   
   # reclassify if forceClass is null
-  if(is.null(forceClass))  class<-tableClass(x)
+  if(is.null(forceClass))  class<-tableClass(x,legend=legend)
   
   if(class=="correlation"){
     ## parse first and second column, 

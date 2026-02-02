@@ -10,7 +10,7 @@
 #' @param unifyStats Logical. If TRUE, output is unified for better post-processing (e.g., "p-value"->"p").
 #' @param expandAbbreviations Logical. If TRUE, detected abbreviations are expanded to label from table caption/footnote.
 #' @param superscript2bracket Logical. If TRUE, detected superscript codings are inserted inside parentheses.
-#' @param dfHandling Logical. If TRUE, the detected sample size N in the caption/footnote is inserted as degrees of freedom (N-2) to r- and t-values that are reported without degrees of freedom.
+#' @param dfHandling Logical. If TRUE, the detected sample size N in a row is inserted as degrees of freedom (N-2) to r- and t-values that are reported without degrees of freedom (df) in that row. In ANOVA tables, the detected residual df (df2) is imputed behind the faktor df (df1).
 #' @param bracketHandling Logical. If TRUE and if possible, decodes numbers in brackets.
 #' @param rotate Logical. If TRUE, matrix content is parsed by column.
 #' @param na.rm Logical. If TRUE, NA cells are set to empty cells.
@@ -102,8 +102,8 @@ table2text<-function(x,
                    rotate=rotate,unlist=unlist
                    )
      
-  if(!is.list(out)&isTRUE(unifyStats)) out<-unifyStats(out)
-  if(is.list(out)&isTRUE(unifyStats)) out<-lapply(out,unifyStats)
+  if(!is.list(out)&isTRUE(unifyStats)) out<-unifyStats(out,dfHandling=dfHandling)
+  if(is.list(out)&isTRUE(unifyStats)) out<-lapply(out,function(x) unifyStats(x,dfHandling=dfHandling))
      # output
   return(out)
   }
@@ -145,14 +145,6 @@ table2text<-function(x,
   # name the listed output
   names(output)<-paste("Table",1:length(output))
   
-  # remove all but one empty cell
-  #output<-lapply(output,function(x){
-  #  if(sum(nchar(x)==0)>0){
-  #    i<-which(nchar(x)==0)
-  #    if(length(i)==length(x)) return("")
-  #    if(length(i)<length(x)) return(x[x!=""]) 
-  #  }})
-  
   # unlist with table names
   if(isTRUE(unlist)){
     n<-rep(names(output),times=unlist(lapply(output,length)))
@@ -161,5 +153,3 @@ table2text<-function(x,
   }  
   return(output)
   }
-
-

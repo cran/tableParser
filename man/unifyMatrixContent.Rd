@@ -16,7 +16,7 @@ unifyMatrixContent(
 \arguments{
 \item{x}{A character matrix or list of character matrices.}
 
-\item{letter.convert}{Logical. If TRUE, hexadecimal- and html-encoded letters will be unified and converted to Unicode with 'JATSdecoder::letter.convert()'.}
+\item{letter.convert}{Logical. If TRUE, hexadecimal- and html-encoded letters will be unified and converted to Unicode with JATSdecoder::letter.convert().}
 
 \item{greek2text}{Logical. If TRUE and 'letter.convert=TRUE', converts and unifies various Greek letters to a text-based form (e.g., 'alpha', 'beta').}
 
