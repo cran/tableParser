@@ -16,7 +16,7 @@ table2text(
   bracketHandling = TRUE,
   dfHandling = FALSE,
   rotate = FALSE,
-  correctComma = TRUE,
+  correctComma = FALSE,
   na.rm = TRUE,
   addDescription = TRUE,
   unlist = FALSE,

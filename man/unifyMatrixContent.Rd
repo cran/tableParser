@@ -22,7 +22,7 @@ unifyMatrixContent(
 
 \item{text2num}{Logical. If TRUE, textual representations of numbers (words, exponents, fractions) are converted to digit numbers.}
 
-\item{correctComma}{Logical. If TRUE, commas used as numeric separators are converted to dots.}
+\item{correctComma}{Logical. If TRUE, commas used as decimal are converted to dots, big mark commas are removed.}
 
 \item{na.rm}{Logical. If TRUE, cells with NA, or only minus, hyphen, slash, or dot are set to empty cells.}
 }
