@@ -1,4 +1,4 @@
-7c63521a5cc864a0ab7219687b630857 *DESCRIPTION
+b6000e426f2a64855952c0af62ba8092 *DESCRIPTION
 1f44a1195ccea63d42a97667de5bfb43 *NAMESPACE
 e23d85cd0066512d68e18c838533560f *R/docx2matrix.R
 2b7028df14391aca712fc0e0c7e5dcbf *R/get.HTML.tables.R
@@ -8,13 +8,13 @@ a28d5fb9c7f8b71f05593b4ebee32b8f *R/guessCaptionFootnote.R
 33242221ebda79b3a6bd4d37c8616af5 *R/html2unicode.R
 9e8e6c6b58f25ba3763ead0634516454 *R/legendCodings.R
 7e3d851116030c7f66e62c09b2e17572 *R/matrix2text.R
-e8a2d576e39ed274908c8240ca52f0a1 *R/parseMatrixContent.R
+7d61ed3c21a39b86989e95c31bf25bfb *R/parseMatrixContent.R
 532a63b3df43ec24961ddef01fb627c4 *R/prepareMatrix.R
 4d127e0323d08e4fee72e3c64fabe798 *R/table2matrix.R
 f44916c5971178717bfd5747452c4e0b *R/table2stats.R
 b63d0695d9f2a25e295468c601448e2d *R/table2text.R
 4363522746dc51695d1af8e76f7545b2 *R/tableClass.R
-4f324deff38f02e44d39478d048c8a1a *R/tableFunctions.R
+d66741ef480aaa88c8724f91dc9465d7 *R/tableFunctions.R
 630e0a67974080be50319f7510638510 *R/unifyMatrixContent.R
 0d95291c77f1fc40ac7b9ffc7c0a53a0 *R/unifyStats.R
 4743d7b25443f1b4bb34fdae696ebd26 *man/docx2matrix.Rd
