@@ -239,7 +239,8 @@ parseMatrixContent<-function(x,legend=NULL,
     if(length(brackets)>0&length(parentheses)==0) m[-1,-1]<-bracket2value(m[-1,-1],brackets,"parentheses",sep=",")
     if(length(brackets)==0&length(parentheses)>0) m[-1,-1]<-bracket2value(m[-1,-1],brackets,"brackets",sep=",")
     # move descriptor in brackets in first column to numbers in brackets
-    m<-bracketInRowHandler(m)
+    if(class!="correlation") 
+      m<-bracketInRowHandler(m)
     # comma list results in brackets
     m[-1,-1]<-gsub(" \\(([A-z][-_0-9A-z\\^ ]* *[<=>]=* *-*[0-9\\.][0-9\\.\\^]*)\\)",", \\1",m[-1,-1])
   }
@@ -463,8 +464,9 @@ parseMatrixContent<-function(x,legend=NULL,
   # remove dummy text
   output<-gsub("[^,]*TEMP_TEXT, ","",output)
   firstCell<-"Variable"
+  try({
   output<-gsub(paste0("^(",specialChars(firstCell),": [^:]*: )",specialChars(firstCell),": "),"\\1",output)
-  
+  },silent=TRUE)
   # escape if nothing left
   if(length(output)==0) return(NULL)
   
@@ -503,8 +505,10 @@ parseMatrixContent<-function(x,legend=NULL,
   group<-gsub("^([^:][^:]*): .*","\\1",output)
   ind<-which(group!=output & nchar(group)<100)
   if(length(ind)>0)
-     for(i in ind) output[i]<-gsub(paste0(" ",specialChars(group[i]),": ")," ",output[i])
-
+     for(i in ind) 
+       try({
+         output[i]<-gsub(paste0(" ",specialChars(group[i]),": ")," ",output[i])
+        }, silent=TRUE)
   # clean up spaces
   output<-gsub("  *"," ",output)
   output<-gsub("^ | $","",output)
@@ -563,7 +567,7 @@ parseContent<-function(x,forceClass=NULL){
   out<-gsub("([,:]) [,:]","\\1",out)
   out<-gsub(", [^,:=]*: , ",", ",out)
   out<-gsub(", [^,:=]*[:,] *$","",out)
-  
+  out<-out[out!=""]
   return(out)
   
 }

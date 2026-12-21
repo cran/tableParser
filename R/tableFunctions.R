@@ -4,6 +4,9 @@
 
 # convert special characters for replacement
 specialChars<-function(x){
+  # convert multiple backslashes to slash
+  x<-gsub("\u005c\u005c\u005c*","/",x)
+  # add backslash to special signs
   i<-gsub("\\)","\\\\)",gsub("\\(","\\\\(",x))
   i<-gsub("\\]","\\\\]",gsub("\\[","\\\\[",i))
   i<-gsub("\\}","\\\\}",gsub("\\{","\\\\{",i))
@@ -290,14 +293,19 @@ headerHandling<-function(m){
   if(sum(unlist(lapply(m,nchar))>100)>0) return(m)
   
   # collapse first two lines if first two cells in first column are empty 
-  # and second line has no numbers with digit
+  # and second line has no numbers with digit, but last row contains digit numbers
   loop<-TRUE
-  while(isTRUE(loop) & m[1,1]==""&m[2,1]=="" & length(grep("\\.[0-9]",m[2,-1]))==0){
+  while(isTRUE(loop) & m[1,1]==""&m[2,1]=="" & 
+        length(grep("\\.[0-9]",m[2,-1]))==0  
+  ){
   if(nrow(m)>2) 
     if(m[1,1]==""&m[2,1]==""){
     m[1,m[1,]!=m[2,]]<-paste0(m[1,m[1,]!=m[2,]]," ",m[2,m[1,]!=m[2,]])
     # remove duplicated text in first row
-    for(i in 1:length(m[1,])) m[1,i]<-gsub(paste0("(",specialChars(m[2,i]),") ",specialChars(m[2,i]),"$"),"",m[1,i])
+    for(i in 1:length(m[1,])) 
+      suppressWarnings(try({  
+        m[1,i]<-gsub(paste0("(",specialChars(m[2,i]),") ",specialChars(m[2,i]),"$"),"",m[1,i])
+      },silent=TRUE))
     # remove second row
     m<-m[-2,]
   }
@@ -305,21 +313,26 @@ headerHandling<-function(m){
   }
   
   
-  #collapse first two lines if second cell in first column is empty and no digit number in second row
+  # collapse first two lines if second cell in first column is empty 
+  # and no digit number in second row
   loop<-TRUE
-  while(isTRUE(loop) & m[1,1]!=""&m[2,1]==""& length(grep("\\.[0-9]|[Nn]\\.[Ss]\\.|^ns$",m[2,-1]))==0){
+  while(isTRUE(loop) & m[1,1]!="" & m[2,1]=="" & 
+        length(grep("\\.[0-9]|[Nn]\\.[Ss]\\.|^ns$",m[2,-1]))==0 ){
     if(nrow(m)>2) 
       if(m[1,1]!=""&m[2,1]==""){
       m[1,m[1,]!=m[2,]]<-paste0(m[1,m[1,]!=m[2,]]," ",m[2,m[1,]!=m[2,]])
       # remove duplicated text in first row
-      for(i in 1:length(m[1,])) m[1,i]<-gsub(paste0("(",specialChars(m[2,i]),") ",specialChars(m[2,i]),"$"),"\\1",m[1,i])
+      for(i in 1:length(m[1,])) 
+        suppressWarnings(try({
+          m[1,i]<-gsub(paste0("(",specialChars(m[2,i]),") ",specialChars(m[2,i]),"$"),"\\1",m[1,i])
+        },silent=TRUE))
       # remove second row
       m<-m[-2,]
     }
     if(nrow(m)==2) loop<-FALSE
   }
   
-  # collapse first two lines if first two rows have character, 
+  # collapse first two lines if first two rows have character cells, 
   # and second row has no result and last row numeric and second row does not only contain the same value nor digit numbers
   while(nrow(m)>2 & ncol(m)>1 & 
         length(grep("[A-z]|^$",gsub("\\^[A-z]*|<su[pb].*","",m[1,])))==ncol(m) &
@@ -329,14 +342,17 @@ headerHandling<-function(m){
         length(grep("[Nn]\\.[Ss]\\.|^n\\.*s\\.*$",m[2,]))==0 &
         sum(is.element( m[2,-1],m[2,1]))!=length(m[2,-1]) &
         sum(is.element( m[2,-1],""))!=length(m[2,-1]) &
-        length(grep("[0-9]",m[nrow(m),-1])>0) ){
+        length(grep("\\.[0-9]",m[nrow(m),-1])>0) ){
           m[1,m[1,]!=m[2,]]<-paste0(m[1,m[1,]!=m[2,]]," ",m[2,m[1,]!=m[2,]])
           # remove duplicated text in first row
-          for(i in 1:length(m[1,])) m[1,i]<-gsub(paste0("(",specialChars(m[2,i]),") ",specialChars(m[2,i]),"$"),"\\1",m[1,i])
+          for(i in 1:length(m[1,])) 
+            suppressWarnings(try({
+              m[1,i]<-gsub(paste0("(",specialChars(m[2,i]),") ",specialChars(m[2,i]),"$"),"\\1",m[1,i])
+            },silent=TRUE))
           # remove second row
           m<-m[-2,]
     }
-  
+   
   # if second row has enumeration only parse to first row
   if(nrow(m)>2 & 
         length(grep("[A-z]|^$",m[1,]))==ncol(m) &
@@ -345,7 +361,10 @@ headerHandling<-function(m){
     if((grep("^1\\.*$",m[2,])[1]+1)==grep("^2\\.*$",m[2,])[1]){
       m[1,m[1,]!=m[2,]]<-paste0(m[1,m[1,]!=m[2,]]," ",m[2,m[1,]!=m[2,]])
       # remove duplicated text in first row
-      for(i in 1:length(m[1,])) m[1,i]<-gsub(paste0("(",specialChars(m[2,i]),") ",specialChars(m[2,i]),"$"),"\\1",m[1,i])
+      for(i in 1:length(m[1,])) 
+        suppressWarnings(try({
+          m[1,i]<-gsub(paste0("(",specialChars(m[2,i]),") ",specialChars(m[2,i]),"$"),"\\1",m[1,i])
+        },silent=TRUE))
       # remove second row
       m<-m[-2,]
     }
@@ -357,7 +376,10 @@ headerHandling<-function(m){
         length(grep("[89][059]\\.*9*%[- ]CI|[89][059]\\.*9*%[- ]confidence",m[2,]))>=1){
     m[1,m[1,]!=m[2,]]<-paste0(m[1,m[1,]!=m[2,]]," ",m[2,m[1,]!=m[2,]])
     # remove duplicated text in first row
-    for(i in 1:length(m[1,])) m[1,i]<-gsub(paste0("(",specialChars(m[2,i]),") ",specialChars(m[2,i]),"$"),"\\1",m[1,i])
+    for(i in 1:length(m[1,])) 
+      suppressWarnings(try({
+        m[1,i]<-gsub(paste0("(",specialChars(m[2,i]),") ",specialChars(m[2,i]),"$"),"\\1",m[1,i])
+      },silent=TRUE))
     # remove second row
     m<-m[-2,]
   }
@@ -613,6 +635,20 @@ extractCorrelations<-function(x,
        }
     diagonal<-legendCodes$diagonal
   }
+  
+  # if N is empty try find unique N within table
+  if(length(N)==0){
+    temp<-gsub("^[Nn] *[=\\(] *([1-9][0-9]*)\\)*$","\\1",x)
+    temp<-gsub(".*([1-9][0-9]*) [Oo]bs.*","\\1",temp)
+    temp<-gsub(".*ample [Ss]ize[ =]*([1-9][0-9]*).*","\\1",temp)
+    temp<-gsub(".*\\([Nn][= ]*([1-9][0-9]*)[^0-9].*","\\1",temp)
+    temp<-unique(temp[temp!=x])
+    # Set N if only one is found
+    if(length(temp==1)){
+      N<-temp
+    }
+  }
+  
   if(isFALSE(addNasDF)) N<-NULL
   # take a copy of unified matrix
   x<-unifyMatrixContent(x)
@@ -638,27 +674,27 @@ extractCorrelations<-function(x,
   # remove bold and italic from first row and col
   m[1,]<-gsub("\\^bold|\\italic","",m[1,])
   m[,1]<-gsub("\\^bold|\\italic","",m[,1])
-  m
+  
   # move number in bracket at end in first row and col to front
-  m[1,]<-gsub("^([A-z][-A-z _\\^\\.\\*]*) (\\([1-9][0-9]*\\))$","\\2 \\1",m[1,])
-  m[,1]<-gsub("^([A-z][-A-z _\\^\\.\\*]*) (\\([1-9][0-9]*\\))$","\\2 \\1",m[,1])
-  m[1,]<-gsub(": ([A-z][-A-z _\\^\\.\\*]*) (\\([1-9][0-9]*\\))$",": \\2 \\1",m[1,])
-  m[,1]<-gsub(": ([A-z][-A-z _\\^\\.\\*]*) (\\([1-9][0-9]*\\))$",": \\2 \\1",m[,1])
-  m[1,]<-gsub("^([A-z][-A-z _\\^\\.\\*]*) (\\([1-9][0-9]*\\)): ","\\2 \\1: ",m[1,])
-  m[,1]<-gsub("^([A-z][-A-z _\\^\\.\\*]*) (\\([1-9][0-9]*\\)): ","\\2 \\1: ",m[,1])
+  m[1,-1]<-gsub("^([A-z][-A-z _\\^\\.\\*]*) (\\([1-9][0-9]*\\))$","\\2 \\1",m[1,-1])
+  m[-1,1]<-gsub("^([A-z][-A-z _\\^\\.\\*]*) (\\([1-9][0-9]*\\))$","\\2 \\1",m[-1,1])
+  m[1,-1]<-gsub(": ([A-z][-A-z _\\^\\.\\*]*) (\\([1-9][0-9]*\\))$",": \\2 \\1",m[1,-1])
+  m[-1,1]<-gsub(": ([A-z][-A-z _\\^\\.\\*]*) (\\([1-9][0-9]*\\))$",": \\2 \\1",m[-1,1])
+  m[1,-1]<-gsub("^([A-z][-A-z _\\^\\.\\*]*) (\\([1-9][0-9]*\\)): ","\\2 \\1: ",m[1,-1])
+  m[-1,1]<-gsub("^([A-z][-A-z _\\^\\.\\*]*) (\\([1-9][0-9]*\\)): ","\\2 \\1: ",m[-1,1])
   # move dotted number at end if has no number in front
-  m[1,]<-gsub("^([^1-9].*) ([1-9][0-9]*\\.) *$","\\2 \\1",m[1,])
-  m[,1]<-gsub("^([^1-9].*) ([1-9][0-9]*\\.) *$","\\2 \\1",m[,1])
+  m[1,-1]<-gsub("^([^1-9].*) ([1-9][0-9]*\\.) *$","\\2 \\1",m[1,-1])
+  m[-1,1]<-gsub("^([^1-9].*) ([1-9][0-9]*\\.) *$","\\2 \\1",m[-1,1])
   
   m
   # remove brackets around numbers from first row and col and add dot
-  m[1,]<-gsub("^ *\\(([1-9][0-9]*)\\.*\\)","\\1.",m[1,])
-  m[,1]<-gsub("^ *\\(([1-9][0-9]*)\\.*\\)","\\1.",m[,1])
+  m[1,-1]<-gsub("^ *\\(([1-9][0-9]*)\\.*\\)","\\1.",m[1,-1])
+  m[-1,1]<-gsub("^ *\\(([1-9][0-9]*)\\.*\\)","\\1.",m[-1,1])
   
   # paste first and second column, if first column has enumeration only and all cells in second column start with letters
   col1<-m[,1]
   if(length(col1)>1&
-     sum(gsub("[0-9\\[:punct:]]","",col1[-1])=="",na.rm=TRUE) == length(col1[-1]) &
+     sum(gsub("[0-9[:punct:]]","",col1[-1])=="",na.rm=TRUE) == length(col1[-1]) &
      sum(grepl("^[A-z]",m[-1,2])) == length(col1[-1])
      ){
     col2<-m[,2]
@@ -673,8 +709,8 @@ extractCorrelations<-function(x,
   if(isTRUE(decodeP)) m[-1,-1]<-sign2p(m[-1,-1],sign=psign,val=pval)
   
   # unify numbering at beginning of first column/row to "number."
-  m[,1]<-gsub("^\\(*0*([1-9][0-9]*)[\\),;:] ","\\1. ",m[,1])
-  m[1,]<-gsub("^\\(*0*([1-9][0-9]*)[\\),;:] ","\\1. ",m[1,])
+  m[-1,1]<-gsub("^\\(*0*([1-9][0-9]*)[\\),;:] ","\\1. ",m[-1,1])
+  m[1,-1]<-gsub("^\\(*0*([1-9][0-9]*)[\\),;:] ","\\1. ",m[1,-1])
   
   cors<-suppressWarnings(as.numeric(gsub("[^0-9\\.-]|;;.*|\\^.*","",m)))
   # prepare removal matrix of correlations
@@ -710,9 +746,11 @@ extractCorrelations<-function(x,
   
   # set rows/cols with mean/sd/etc to FALSE
   cors[grep("eta\\^*2|omega\\^2|^rho\\^*2*$|^ICC|intraclass correlation|Cronbach|^[Mm]eans* *[Mm]*$| [Mm]eans*$|^M$|[Ss]ta*n*da*r*d*\\.* [Dd]ev\\.*i*a*t*i*o*n*|^[aA]lpha$| [aA]lpha$",m[,1]),-1]<-FALSE
-  cors[grep("^SD[Ss]*$| SD[Ss]*$|^AVE[^A-z]|[^A-z]AVES*$|^CR |^CR$|^AVE$|^MSV$|^ASV$|Skewnes|[KC]urtosis|[Rr]eliabilit|^[Vv]ariance| [Vv]ariance|[sS]quared",m[,1]),-1]<-FALSE
+  cors[grep("^SD[Ss]*$| SD[Ss]*$|[Ss][Qq][Rr]*[Tt]*[- ]AVE|^AVE[^A-z]|[^A-z]AVES*$|^CR |^CR$|^AVE$|^MSV$|^ASV$|Skewnes|[KC]urtosis|[Rr]eliabilit|^[Vv]ariance| [Vv]ariance|[sS]quared",m[,1]),-1]<-FALSE
+  cors[grep("^p|^[Pp][- ][Vv]a|, [pP]$|, [Pp][- ][Vv]al",m[,1]),-1]<-FALSE
   cors[-1,grep("eta\\^*2|omega\\^2|^rho\\^*2*$|^ICC|intraclass correlation|Cronbach|^[Mm]eans* *[Mm]*$| [Mm]eans*$|^M$|[Ss]ta*n*da*r*d*\\.* [Dd]ev\\.*i*a*t*i*o*n*|^[aA]lpha$| [aA]lpha$",m[1,])]<-FALSE
-  cors[-1,grep("^SD[Ss]*$| SD[Ss]*$|^[aA]lpha$| [aA]lpha$|^CR |^CR$|^AVE[^A-z]|[^A-z]AVES*$|^AVE$|^MSV|^ASV$$|Skewnes|[KC]urtosis|[Rr]eliabilit|^[Vv]ariance| [Vv]ariance|[sS]quared",m[1,])]<-FALSE
+  cors[-1,grep("^SD[Ss]*$| SD[Ss]*$|^[aA]lpha$| [aA]lpha$|^CR |^CR$|[Ss][Qq][Rr]*[Tt]*[- ]AVE|^AVE[^A-z]|[^A-z]AVES*$|^AVE$|^MSV|^ASV$$|Skewnes|[KC]urtosis|[Rr]eliabilit|^[Vv]ariance| [Vv]ariance|[sS]quared",m[1,])]<-FALSE
+  cors[-1,grep("^p$|^[Pp][- ][Vv]al|, [pP]$|, [Pp][- ][Vv]al",m[1,])]<-FALSE
   
   #i<-which(rowSums(cors[-1,-1]==FALSE,na.rm=T)==0)+1
   #j<-which(colSums(cors[-1,-1]==FALSE,na.rm=T)==0)+1
@@ -732,10 +770,12 @@ extractCorrelations<-function(x,
   
   # if col/row has name N and numbers>1 set cells to false
   i<-grepl("^[Nn]$",m[1,])
+  i[1]<-FALSE
   if(sum(i)>0)
      m[-1,i][m[-1,i]>=1] <- FALSE
-  
+  m
   i<-grepl("^[Nn]$",m[,1])
+  i[1]<-FALSE
   if(sum(i)>0)
     m[i,-1][m[i,-1]>=1] <- FALSE
   
@@ -853,9 +893,17 @@ extractCorrelations<-function(x,
   
   # insert "alpha" for r if var x and var y are the same and 0<r<1
   x<-gsub("^(.*)<<~>>.*","\\1",correlations)
-  y<-gsub(".*<<~>>(.*): r[=\\(].*","\\1",correlations)
-  i<-which(tolower(x)==tolower(y))
-  correlations[i]<-gsub("(<<~>>[^:]*: )r\\(*[0-9]*\\)*=([0\\.])",paste0("\\1alpha=\\2"),correlations[i])
+  y<-gsub(".*<<~>> *(.*): r[=\\(].*","\\1",correlations)
+  i<-(gsub(" *","",tolower(x))==gsub(" *","",tolower(y)))
+  
+  #  i<-(gsub(" *","",gsub(".*: ","",tolower(x)))==gsub(" *","",tolower(y)))
+  # exclude cases with t-num and t-other-num
+#  if(sum(grepl("^[tT]-*[1-9]| [tT]-*[1-9]",x[i]))>0){
+#    num1<-gsub("^[tT]-*([1-9][0-9]*).*|.* [tT]-*([1-9][0-9]*).*","\\1\\2",x[i])
+#    grepl(paste0("[tT]-*[^",num1,"]"),y)
+#      }
+
+  correlations[i]<-gsub("(<<~>>.*: )r\\(*[0-9]*\\)*=([0\\.])",paste0("\\1alpha=\\2"),correlations[i])
   
   # remove p values behind alpha
   correlations[i]<-gsub("(alpha=[0-9\\.][0-9\\.]*);; p[<=>][<=>]*[0-9\\.]*","\\1",correlations[i])
@@ -889,10 +937,23 @@ extractCorrelations<-function(x,
   correlations<-gsub( " *\\(A* *P*e*a*r*s*o*n*'*s* *r* *[Cc]orrelations*\\) *"," ",correlations)
   correlations<-gsub( " *\\(r\\)| (:)","\\1",correlations)
   correlations<-gsub("^ | $","",gsub("  "," ",correlations))
+  
+  # clean up
+  correlations<-gsub("<<~>>[^ ]","<<~>> ",correlations)
+  #correlations<-gsub(" r(: r[<=>][<=>]*[\\.0-9])","\\1",correlations)
+  correlations<-gsub(": r=([<>]=*[\\.0-9])",": r\\1",correlations)
+  
   # output
-  if(length(m)==0) m<-NULL
   if(isFALSE(remove)) return(correlations)
-  if(isTRUE(remove)) return(m)
+  if(length(m)==0) return(NULL)
+  if(isTRUE(remove)){ 
+    # set empty rows/cols to ""
+    if(ncol(m)>2&nrow(m)>2){
+    m[-1,1][rowSums(m[-1,-1]=="")==ncol(m[-1,-1])]<-""
+    m[1,-1][colSums(m[-1,-1]=="")==nrow(m[-1,-1])]<-""
+    }
+    return(m)
+    }
 } # end extractCorrelations
 
 
@@ -957,7 +1018,7 @@ extractMatrix<-function(x,
   # paste first and second column, if first column has enumeration only and all cells in second column start with letters
   col1<-m[,1]
   if(length(col1)>1&
-     sum(gsub("[0-9\\[:punct:]]","",col1[-1])=="",na.rm=TRUE) == length(col1[-1]) &
+     sum(gsub("[0-9[:punct:]]","",col1[-1])=="",na.rm=TRUE) == length(col1[-1]) &
      sum(grepl("^[A-z]",m[-1,2])) == length(col1[-1])
   ){
     col2<-m[,2]
@@ -1196,6 +1257,7 @@ groupCor<-function(m){
 # collapse lines with different results with letter-operator
 resultRowCollapse<-function(m){
   if(length(m)==0) return(m)
+  if(!is.matrix(m)) return(m)
   if(nrow(m)<3) return(m)
   if(
     # if first column has at least one empty cell 
@@ -1210,6 +1272,8 @@ resultRowCollapse<-function(m){
     # and only results or empty cells
     j<-which(m[,1]!="")
     j<-j[j>1]
+    if(length(j)==0) return(m)
+    
     # get start and end row
     st<-j
     if(length(j)>1) end<-c(j[-1]-1,nrow(m))
@@ -1521,18 +1585,28 @@ bracket2value<-function(x,value,type=c("parentheses","brackets")[1],sep=","){
 
 abb2text<-function(x,abbr,label){
   if(length(abbr)==0) return(x)
+  
+  # remove sorrounding brackets
+  abbr<-gsub("^ *\\[(.*)\\]*[ [:punct:]]*$","\\1",abbr)
+  abbr<-gsub("^ *\\((.*)\\)*[ [:punct:]]*$","\\1",abbr)
+  
   # reorder by length
   i<-order(abbr,decreasing=TRUE)
+  
   abbr<-abbr[i]
   label<-label[i]
   abbr<-specialChars(abbr)
   abbr<-gsub(" "," *",abbr)
   abbr<-gsub("(\\.)([A-Z])","\\1 *\\2",abbr)
   # expand each abbreviation
-  for(i in 1:length(abbr))  
-    x<-gsub(
+  
+  for(i in 1:length(abbr)){  
+    suppressWarnings(try({
+      x<-gsub(
            paste0("([^A-z]|[[:punct:]])",abbr[i],"([^A-z]|[[:punct:]])|","^",abbr[i],"([^A-z]|[[:punct:]])|",abbr[i],"$"),
            paste0("\\1",label[i],"\\2\\3"),x)
+    },silent=TRUE))
+    }
   return(x)
 }
 
@@ -1552,8 +1626,10 @@ sup2text<-function(x,sup=NULL,sup_label=NULL){
      temp<-x==""
      temp[j]<-TRUE
      for(i in 1:length(sup))
+       suppressWarnings(try({
         x[temp]<-gsub(specialChars(sup[i]),paste0(" (",sup_label[i],")"),gsub("([^\\^])\\*","\\1^*",x[temp]))
-    }
+  },silent=TRUE))
+}
   return(x)
 }
 
@@ -1609,12 +1685,15 @@ bracketInRowHandler <- function(x){
     # for intervals
     x[j,-1]<-gsub(" \\((-*[0-9\\.][0-9\\.,\\^]* *[-,;] *-*[0-9\\.][0-9\\.,\\^]*)\\)",
                   paste0(", ",b,": [\\1]"),x[j,-1])
-    
+
     # remove from first cell, if no brackets left in row
-    if(length(grep("\\(.*\\)",x[j,-1]))==0)
-      x[j,1]<-gsub(paste0(" \\(",b,"\\)"),"",x[j,1])
-  }
-  
+    # and text has been imputed
+    try({
+    if(length(grep("\\(.*\\)",x[j,-1]))==0 & sum(grepl(specialChars(b),x[j,-1]))>1)
+         x[j,1]<-gsub(paste0(" \\(",specialChars(b),"\\)"),"",x[j,1])
+    },silent=TRUE)
+    }
+  x
   # for %-sign in brackets
   i<-grep(" \\(%\\)", x[,1])
   i<-i[i>1]
@@ -1732,7 +1811,9 @@ splitLastStat<-function(x){
       lastStat<-gsub(".* (omega\\^*2*)$","\\1",lastStat)
       #lastStat<-gsub(".* (R\\^*2*)$","\\1",lastStat)
       if(lastStat!=x){
-      x<-gsub(paste0("([^;][^;] ",specialChars(lastStat),"[<=>][<=>]*-*[0-9\\.]*)[,:]* "),"\\1SPLITHERE",x)
+        suppressWarnings(try({
+          x<-gsub(paste0("([^;][^;] ",specialChars(lastStat),"[<=>][<=>]*-*[0-9\\.]*)[,:]* "),"\\1SPLITHERE",x)
+        },silent=TRUE))
       x<-unlist(strsplit(x,"SPLITHERE"))
       #if(length(x)>2){
         # add first cell content to front of new lines
@@ -1783,7 +1864,10 @@ splitLastStat<-function(x){
         
         
         if(lastStat!=x){
-          x<-gsub(paste0("( ",specialChars(lastStat),"[<=>][<=>]*-*[0-9\\.][0-9\\.]*), "),"\\1SPLITHERE",x)
+          suppressWarnings(try({
+            x<-gsub(paste0("( ",specialChars(lastStat),"[<=>][<=>]*-*[0-9\\.][0-9\\.]*), "),"\\1SPLITHERE",x)
+          },silent=TRUE))
+          
           x<-unlist(strsplit(x,"SPLITHERE"))
           #if(length(x)>2){
             # add first cell content to front of new lines
@@ -1930,7 +2014,9 @@ newColumnBracket<-function(x){
       Bracket[1]<-gsub("  *"," ",gsub(".*\\(([^\\)]*)\\).*","\\1",x[1,j+Nadded]))
 
       # and remove from all other entries
+      suppressWarnings(try({
       noBracket<-gsub(paste(paste0(" *\\(",specialChars(Bracket)[nchar(Bracket)>0],"\\)"),collapse="|"),"",noBracket)
+      },silent=TRUE))
       Bracket[1]<-gsub("\\\\","",Bracket[1])
       
       # add column
@@ -2286,6 +2372,7 @@ modelStatsHandler<-function(x){
   #if(length(ind2)>0&!is.element(x[2,1],x[c(-1,-2),1])) ind2<-ind2[1]:nrow(x)
   # combined index
   ind<-sort(unique(c(ind1,ind2)))
+  ind<-ind[!is.na(ind)]
   # for all stats
   #ind<-ind1
   if(length(ind)==0) return(x)
@@ -2308,7 +2395,7 @@ modelStatsHandler<-function(x){
   
   ## collapse results in multiple rows
   # - if contains duplicated stats
-  if(!uniques){
+  if(!uniques & length(pos)>0){
        indexes<-list()
        # if duplicated stat is first stat
        if(pos[1]==min(ind)){

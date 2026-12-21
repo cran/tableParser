@@ -821,7 +821,6 @@ get.diagonal<-function(x){
 
 ## get abbreviations and corresponding values
 get.abbr<-function(text=NULL,footer=NULL){
-
   # escape
   if(length(text)==0&length(footer)==0) return(list(abbreviation=NULL,label=NULL))
   
@@ -830,6 +829,9 @@ get.abbr<-function(text=NULL,footer=NULL){
   
   # correct [.;][A-z]
   x<-gsub("[\\.;]([A-z])",". \\1",x)
+  # remove sorrounding brackets
+  x<-gsub("^ *\\[(.*)\\][ [:punct:]]*$","\\1",x)
+  x<-gsub("^ *\\((.*)\\)[ [:punct:]]*$","\\1",x)
   # unify seperators around abbreviation
   x<-gsub(",( [A-Z][[:punct:]A-Z0-9]*), ",";\\1, ",x)
   x<-gsub(",( [A-Z][[:punct:]A-Z0-9]*)[;:] ",";\\1, ",x)
@@ -874,7 +876,8 @@ get.abbr<-function(text=NULL,footer=NULL){
   x<-gsub(" \\([A-Z][A-z\\.& ]*[,;] [1-2][0-9]{3}\\)","",x)
   # clean up front
   x<-gsub("^[ ,;:\\.]*","",x)
-
+  # { and } to ;
+  x<-gsub(" *\\{|\\} *","; ",x)
   # remove listings of abbreviations
 #  x<-gsub("[A-Z][-0-9A-Z/]*[,; ]*(and|or|[,;]) [A-Z][-0-9A-Z][-0-9A-Z/]*[,; ]*(and|or|[,;]) [A-Z][-0-9A-Z][-0-9A-Z/]*","",x)
 #  x<-gsub("[A-Z][-0-9A-Z/]*[,; ]*(and|or|[,;]) [A-Z][-0-9A-Z][-0-9A-Z/]*","",x)
@@ -915,9 +918,14 @@ get.abbr<-function(text=NULL,footer=NULL){
     if(length(full)==0) abb<-NULL
     
     # remove abb and full from x
-    for(i in abb) x<-gsub(paste0(specialChars(i),"[,:] "),"",x)
-    for(i in full) x<-gsub(paste0(specialChars(i),"[;,]* *"),"",x)
-    
+    for(i in abb) 
+      suppressWarnings(try({
+        x<-gsub(paste0(specialChars(i),"[,:] "),"",x)
+      },silent=TRUE))
+    for(i in full) 
+      suppressWarnings(try({
+        x<-gsub(paste0(specialChars(i),"[;,]* *"),"",x)
+      },silent=TRUE))
     }
   
   
@@ -943,7 +951,11 @@ get.abbr<-function(text=NULL,footer=NULL){
     if(length(abb)==0) full<-NULL
     if(length(full)==0) abb<-NULL
     # remove abb and full
-    for(i in abb) x<-gsub(paste0(specialChars(i)," *[=:] "),"",x)
+    for(i in abb) 
+      suppressWarnings(try({
+      x<-gsub(paste0(specialChars(i)," *[=:] "),"",x)
+      },silent=TRUE))
+    
     #for(i in full) x<-gsub(paste0(specialChars(i),"[,:] "),"",x)
   }
 
@@ -1054,7 +1066,11 @@ get.abbr<-function(text=NULL,footer=NULL){
     if(length(abb)==0) full<-NULL
     if(length(full)==0) abb<-NULL
     # remove abb and full from input
-    for(i in abb) x<-gsub(paste0(specialChars(i)," *[=,] "),"",x)
+    for(i in abb) 
+      suppressWarnings(try({
+        x<-gsub(paste0(specialChars(i)," *[=,] "),"",x)
+      },silent=TRUE))
+    
     #for(i in full) x<-gsub(paste0(specialChars(i),"[,:] "),"",x)
   }
   
@@ -1085,6 +1101,10 @@ get.abbr<-function(text=NULL,footer=NULL){
   #    full[i]<-gsub(paste0(".*",specialChars(abb[i]),"([^A-z0-1])"),paste0(abb[i],"\\1"),full[i])
   #}
   
+  # remove sorrounding brackets
+  abb<-gsub("^ *\\[(.*)\\]*[ [:punct:]]*$","\\1",abb)
+  abb<-gsub("^ *\\((.*)\\)*[ [:punct:]]*$","\\1",abb)
+  
   # remove tailoring '' or brackets
   full<-gsub("^[']([^'][^']*)[']*$","\\1",full)
   full<-gsub("^\\(([^\\)][^\\)]*)\\)*$","\\1",full)
@@ -1114,7 +1134,7 @@ get.abbr<-function(text=NULL,footer=NULL){
   
   abb<-abb[i]
   full<-full[i]
-  
+   
   # combine
   abbreviation<-c(abb,brack_abb)
   label<-c(full,brack_label)

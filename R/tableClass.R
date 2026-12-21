@@ -63,6 +63,13 @@ tableClass<-function(x,legend=NULL){
   
   ###################################
   ## check if is correlation matrix?
+  # only if has no first row/column with p-value nor %-ci, "Total"
+  if(sum(grepl(" [Pp][- ]value|^[Pp][- ]value|, [Pp]$|^[Pp]$|^[Tt]otal$",m[1,]))==0 & 
+    sum(grepl(" [Pp][- ]value|^[Pp][- ]value|, [Pp]$|^[Tt]otal$",m[,1]))==0 &
+    sum(grepl("[0-9]%[- ]*[cC][iI]|9[509]%*[- ]*ci|[cC][iI] \\(9[509]%\\)|confidence inter|[cC]onf\\.* [iI]nt",m[1,]))==0 &
+    sum(grepl("[0-9]%[- ]*[cC][iI]|9[509]%*[- ]*ci|[cC][iI] \\(9[509]%\\)|confidence inter|[cC]onf\\.* [iI]nt",m[,1]))==0 
+    ){
+
   if(ncol(m)>2&nrow(m)>2){
   # remove p-values/stars behind numbers
   m<-gsub("([0-9])[,;]* p[<=>][<=>]*[\\.0-9][\\.0-9]*","\\1",m)
@@ -92,9 +99,15 @@ tableClass<-function(x,legend=NULL){
   t1<-cors|empty
   t1<-sum(t1)==length(t1)
   # has correlation in legend?
-  t2<-length(grep("[Cc]orr*elation|[Aa]ssociation|[Re]elation",legend))>0
+  t2<-length(grep("[Cc]orr*elation|[Aa]ssociation|[Re]elation",legend))>0 &
+    # but no model/beta in legend
+    length(grep("[Mm]odel|[Bb]eta",legend))==0
   # is there no p/d/beta/R^2 value in matrix?
-  t3<-length(grep("[Ii]ntercept|^[PpdDBb]$| [PpdDBb]$|[Pp]-value|[0-9]%[-]*[Cc][oIi]|R\\^*2|eta\\^*2$",m))==0
+  t3<-length(grep("[Ii]ntercept|^[PpdDBb]$| [PpdDBb]$| [Pp][- ]value|^[Pp][- ]value|[0-9][- ]*%[- ]*[Cc][oIi]|R\\^*2|eta\\^*2$|[Mm]odel [1-9]",m))==0 &
+    # nor "number (number)"
+    sum(grepl("[0-9] *\\(-*[0-9][\\.0-9]*\\)",m[-1,-1]))==0 &
+    sum(grepl("[0-9] *\\(-*[\\.][0-9]*\\)",m[-1,-1]))==0
+    
   # check if matrix has at not more than 3 times as many rows as columns and vice versa
   t4<-TRUE #(nrow(m)/ncol(m))<3 & (nrow(m)/ncol(m))>.33
   # first column has no digit number starting with 0 
@@ -116,7 +129,7 @@ tableClass<-function(x,legend=NULL){
     # in lines that are correlations
   r<-rowSums(cors)>0
   cols<-colSums(cors)>0
-  empty<-gsub("\\([0-9\\.-][0-9\\.\\[:punct::]]*\\)","",m[r,cols])==""
+  empty<-gsub("\\([0-9\\.-][0-9\\.[:punct:]]*\\)","",m[-1,-1][r,cols])==""
   
   # number of empty cells per row
   if(is.matrix(empty)){  
@@ -127,16 +140,16 @@ tableClass<-function(x,legend=NULL){
     # minimum length of sequence: 3
     hasSeq<-length(grep("0 1 2|1 2 3|2 3 4|4 5 6",paste0(s[i],collapse=" ")))>0
     # are there no p/d/beta/R^2 value in matrix?
-    t3<-length(grep("^[Ppd]DBb$| [PpdDBb]$[Pp]-value|[0-9]%[-]*[Cc][oIi]|R\\^*2$|R[- ]squa|eta\\^*2",m))==0
+    t3<-length(grep("^[Ppd]DBb$| [PpdDBb]$| [Pp][- ]value|^[Pp][- ]value|[0-9][- ]*%[- ]*[Cc][oIi]|R\\^*2$|R[- ]squa|eta\\^*2|[Mm]odel [1-9]",m))==0
     if(!t3) hasSeq<-FALSE 
     #block<-empty%*%t(empty)
     ## must be better done!!!
     block<-((empty)%*%t(empty))%*%(empty)
-    nums<-suppressWarnings(as.numeric(gsub("[^0-9\\.-]","",m[r,cols][block>0])))
+    nums<-suppressWarnings(as.numeric(gsub("[^0-9\\.-]","",m[-1,-1][r,cols][block>0])))
     nums<-nums[!is.na(nums)]
     hasCor<-sum(nums>=-1&nums<=1)>.9*length(nums)
     # is there no p/d/beta/R^2 value in matrix?
-    t3<-length(grep("[Ii]ntercept|^[PpdDBb]$| [PpdDBb]$|[Pp]-value|[0-9]%[-]*[Cc][oIi]|R\\^*2|eta\\^*2$",m))==0
+    t3<-length(grep("[Ii]ntercept|^[PpdDBb]$| [PpdDBb]$| [Pp][- ]value|^[Pp][- ]value|[0-9][- ]*%[- ]*[Cc][oIi]|R\\^*2|eta\\^*2$|[Mm]odel [1-9]",m))==0
     
     if(hasSeq&hasCor&t3){
       class<-"correlation"
@@ -163,14 +176,14 @@ tableClass<-function(x,legend=NULL){
   grep("^2|^\\(2",gsub("[^:]*: ","",row1))[1]==grep("^4|^\\(4",gsub("[^:]*: ","",row1))[1]-2 &
   # 2, 3, 4 in frist col
     grep("^2|^\\(2",gsub("[^:]*: ","",col1))[1]==grep("^3|^\\(3",gsub("[^:]*: ","",col1))[1]-1&
-  grep("^2|^\\(2",gsub("[^:]*: ","",col1))[1]==grep("^14|^\\(14",gsub("[^:]*: ","",col1))[1]-2
+  grep("^2|^\\(2",gsub("[^:]*: ","",col1))[1]==grep("^4|^\\(4",gsub("[^:]*: ","",col1))[1]-2
 
   if(is.na(t1)) t1<-FALSE
   
   # has correlation in legend?
   t2<-length(grep("[Cc]orr*elation|[Aa]ssociation|[Re]elation",legend))>0
   # is there no p/d/beta/R^2 value in matrix?
-  t3<-length(grep("[Ii]ntercept|^[PpdDBb]$| [PpdDBb]$[Pp]-value|[0-9]%[-]*[Cc][oIi]|R\\^*2$|eta\\^*2",m))==0
+  t3<-length(grep("[Ii]ntercept|^[PpdDBb]$| [PpdDBb]$| [Pp][- ]value|^[Pp][- ]value|[0-9][- ]*%[- ]*[Cc][oIi]|R\\^*2$|eta\\^*2|[Mm]odel [1-9]",m))==0
   
   if(t1&t2&t3){
     class<-"correlation"
@@ -178,25 +191,30 @@ tableClass<-function(x,legend=NULL){
   }
   }
   
-    
   # detect matrix content
   # if 1st row and col contain more than 2 cells with the same name
   if(class!="correlation" &
-     sum(is.element(unique(m[1,][m[1,]!=""]),unique(m[,1][m[,1]!=""])))>2 | 
+     (sum(is.element(unique(m[1,][m[1,]!=""]),unique(m[,1][m[,1]!=""])))>2 | 
      # or a sequence of increasing numbers in row and column
      (suppressWarnings(hasSequence(stats::na.omit(as.numeric(gsub("^\\(*([1-9][0-9]*)[^0-9]*.*","\\1",m[,1]))))) &
-     suppressWarnings(hasSequence(stats::na.omit(as.numeric(gsub("^\\(*([1-9][0-9]*)[^0-9]*.*","\\1",m[1,]))))))
+     suppressWarnings(hasSequence(stats::na.omit(as.numeric(gsub("^\\(*([1-9][0-9]*)[^0-9]*.*","\\1",m[1,])))))
+     )) &
+     # has not more than one of ... in first row
+     length(grep("^[ptF]$| [Pp][- ]value|^[Pp][- ]value|^SE$|^beta$|^df$| [pt]$| \\(*SE\\)*$| beta$",m[1,]))<2 &
+     # first column
+     length(grep("^[ptF]$| [Pp][- ]value|^[Pp][- ]value|^SE$|^beta$|^df$| [pt]$| SE$| beta$",m[,1]))<2
+     
+     
   )   class<-"matrix"
   
-  
+  }
+
   # model and multi-model
   if(nrow(m)>2 &
      # has R^2|F|etc
-     (length(grep("^R\\^*2|R\\^*2$|[^A-z]R\\^*2|R[- ][Ss]q|^F$|^AIC|^BIC|Aikaike|[Ii]nformation [Cr]iter",m[-1:-2,1]))>0 
-      | 
+     (length(grep("^R\\^*2|R\\^*2$|[^A-z]R\\^*2|R[- ][Ss]q|^F$|^AIC|^BIC|Aikaike|[Ii]nformation [Cr]iter",m[-1:-2,1]))>0 | 
       length(grep("^R\\^*2|R\\^*2$|[^A-z]R\\^*2|R[- ][Ss]q|^F$|^AIC|^BIC|Aikaike|[Ii]nformation [Cr]iter",m[1,-1:-2]))>0 
-      )
-     & 
+      ) & 
     # has Regression/Model in legend or header?
     (length(grep("[Rr]egression|[Mm]odel",legend))>0|length(grep("[Rr]egression|[Mm]odel",m))>0)
   ){
